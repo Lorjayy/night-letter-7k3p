@@ -41,6 +41,23 @@
     color: var(--gold); -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill;
     text-shadow: 2px 2px 0 var(--ink);
   }
+  /* the little heart she taps to begin: the scene waits behind it so the song starts with the first line */
+  .tap-heart {
+    position: fixed; right: 14px; top: 58px; z-index: 20; transform-origin: 50% 40%;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: none; border: 0; padding: 6px 10px; cursor: pointer; font-family: var(--comic);
+    transition: opacity .5s ease, transform .5s cubic-bezier(.3, 1.8, .5, 1);
+  }
+  .tap-heart .h {
+    font-family: var(--title); font-size: 46px; line-height: 1; color: var(--red);
+    -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 4px 4px 0 var(--ink);
+    animation: beat 1.2s ease-in-out infinite;
+  }
+  .tap-heart .t { font-size: 16px; font-weight: bold; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+  .tap-heart:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; border-radius: 16px; }
+  .tap-heart.gone { opacity: 0; transform: scale(1.8); pointer-events: none; }
+  @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 28% { transform: scale(1.06); } }
+  @media (max-width: 520px) { .chapter { font-size: 11px; max-width: calc(100% - 170px); line-height: 1.4; } }
   .hint {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
     font-size: 14px; opacity: .7; transition: opacity .6s; white-space: nowrap;
@@ -504,7 +521,8 @@
 
 <div class="chapter" id="chapterLabel">Victoria · Thinking of Her</div>
 <button class="mute" id="mute" type="button" aria-pressed="false">Sound: On</button>
-<div class="hint" id="hint">Tap anywhere to turn the sound on</div>
+<div class="hint" id="hint" style="display: none"></div>
+<button class="tap-heart" id="tapHeart" type="button"><span class="h">♥</span><span class="t">tap me</span></button>
 <div class="bubble" id="bubble"><span class="who" id="who"></span><span id="line"></span></div>
 
 <div class="card gone" id="intro" style="display: none">
@@ -1034,10 +1052,18 @@
     setTimeout(() => $('ending').classList.remove('gone'), 8000);
   }
   // the scene plays straight away; browsers only allow sound after a tap, so the first tap turns it on
+  // the story plays straight away; her first tap (on the heart or anywhere) just turns the music on
   function start() {
     if (started) return;
     started = true;
     setTimeout(next, 700);
+  }
+  function soundTap() {
+    if (!enableSound()) return false;
+    const r = $('tapHeart').getBoundingClientRect();
+    for (let i = 0; i < 8; i++) setTimeout(() => pop('♥', r.left + r.width / 2 + rand(-30, 30), r.top + r.height / 2, 'heart'), i * 90);
+    $('tapHeart').classList.add('gone');
+    return true;
   }
   let soundOn = false;
   function enableSound() {
@@ -1059,7 +1085,7 @@
     if (songStarted) return;
     songStarted = true;
     song.volume = 0; song.currentTime = SONG_START;
-    song.play().then(() => { $('hint').style.opacity = 0; }).catch(() => { songStarted = false; });
+    song.play().then(() => { $('tapHeart').classList.add('gone'); }).catch(() => { songStarted = false; });
     const fade = setInterval(() => {
       song.volume = Math.min(SONG_VOLUME, song.volume + .02);
       if (song.volume >= SONG_VOLUME) clearInterval(fade);
@@ -1069,9 +1095,9 @@
   showMute();
   muteBtn.addEventListener('click', e => { e.stopPropagation(); soundOn = true; $('hint').style.opacity = 0; initSound(); Sound.setMuted(!Sound.isMuted()); showMute(); });
   addEventListener('keydown', e => { if (e.code === 'KeyM') { initSound(); Sound.setMuted(!Sound.isMuted()); showMute(); } });
-  addEventListener('click', e => { if (e.target.id === 'replay' || enableSound()) return; !ended && next(); });
+  addEventListener('click', e => { if (e.target.id === 'replay' || soundTap()) return; !ended && next(); });
   addEventListener('keydown', e => {
-    if (['Space', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); if (!enableSound() && !ended) next(); }
+    if (['Space', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); if (!soundTap() && !ended) next(); }
   });
   $('replay').addEventListener('click', () => {
     $('ending').classList.add('gone');
@@ -1086,7 +1112,7 @@
 
   showScene('park');
   start();
-  startSong();   // try to play right away; if the browser blocks it, the first tap starts it
+  startSong();   // if the browser allows it, the song starts right away and the heart goes
 
   // ---------- loop ----------
   let last = performance.now();
