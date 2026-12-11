@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Victoria · Thinking of Her</title>
+<style>
+  /* 90s cartoon night, but lonelier: rainy blues, bold ink lines, one red heart */
+  :root {
+    --ink: #1a1020;
+    --sky-top: #141238;
+    --gold: #ffd23f;
+    --red: #e0243f;
+    --paper: #fffaf0;
+    --comic: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Segoe Print", cursive;
+    --title: "Arial Black", "Segoe UI Black", Impact, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--sky-top); color: var(--paper);
+    font-family: var(--comic); overflow: hidden; user-select: none; cursor: pointer;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #park { position: fixed; inset: 0; width: 100%; height: 100%; display: none; }
+  /* fade through dark into the dream */
+  #fade {
+    position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #06051a;
+    opacity: 0; pointer-events: none; transition: opacity 1.6s ease;
+  }
+  #fade.show { opacity: 1; }
+  #fade p { margin: 0 16px; text-align: center; font-size: clamp(18px, 2.6vw, 26px); font-style: italic; color: var(--paper); }
+  .bubble, .pop { z-index: 6; }
+  .ink { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .thin { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+  .chapter {
+    position: fixed; top: 18px; left: 22px; font-family: var(--title);
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--gold); -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill;
+    text-shadow: 2px 2px 0 var(--ink);
+  }
+  .hint {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    font-size: 14px; opacity: .7; transition: opacity .6s; white-space: nowrap;
+  }
+
+  .mute {
+    position: fixed; top: 14px; right: 18px; z-index: 20; font-family: var(--title); font-size: 12px;
+    letter-spacing: .08em; text-transform: uppercase; color: #1a1020; background: var(--gold);
+    border: 3px solid #1a1020; box-shadow: 3px 3px 0 #1a1020; border-radius: 12px; padding: 7px 12px; cursor: pointer;
+  }
+  .mute[aria-pressed="true"] { background: #b8acd8; }
+  .mute:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+
+  /* comic speech bubble */
+  .bubble {
+    position: fixed; max-width: min(280px, 78vw);
+    padding: 10px 15px 11px; border-radius: 22px;
+    background: var(--paper); color: var(--ink); border: 3px solid var(--ink);
+    font-family: var(--comic); font-size: 17px; line-height: 1.3; font-weight: bold;
+    box-shadow: 4px 4px 0 var(--ink);
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) scale(.3) rotate(-6deg); opacity: 0;
+    transition: opacity .15s, transform .3s cubic-bezier(.3, 1.8, .5, 1);
+    pointer-events: none;
+  }
+  .bubble.show { opacity: 1; transform: translate(-50%, -100%) scale(1) rotate(0); }
+  .bubble::after {
+    content: ""; position: absolute; bottom: -11px; width: 18px; height: 18px;
+    background: var(--paper); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink);
+    transform: rotate(45deg); left: var(--tail, 50%); margin-left: -9px;
+  }
+  .bubble .who { display: block; font-family: var(--title); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 1px; }
+  .bubble.her .who { color: var(--red); }
+  .bubble.him .who { color: #3b5fb0; }
+  .bubble.think { border-style: dashed; font-style: italic; font-weight: normal; }
+  .bubble.think::after { border-right-style: dashed; border-bottom-style: dashed; }
+  /* her lines are memories: soft pink, a little see-through */
+  .bubble.memory { background: #ffe4ee; border-color: #8a4a6a; color: #5a2040; box-shadow: 4px 4px 0 #8a4a6a; opacity: 0; }
+  .bubble.memory.show { opacity: .85; }
+  .bubble.memory::after { background: #ffe4ee; border-color: #8a4a6a; }
+
+  .pop {
+    position: fixed; pointer-events: none; font-family: var(--title);
+    color: var(--gold); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill;
+    text-shadow: 3px 3px 0 var(--ink); font-size: 22px;
+  }
+  .pop.heart { color: var(--red); font-size: 26px; -webkit-text-stroke: 2px var(--ink); animation: heartUp 2.4s ease-out forwards; }
+  .pop.sigh { font-size: 18px; color: #b8c8ff; -webkit-text-stroke: 1px var(--ink); text-shadow: 2px 2px 0 var(--ink); animation: drift 2.2s ease-out forwards; }
+  @keyframes heartUp {
+    0% { transform: translate(-50%, 0) scale(0); opacity: 1; }
+    20% { transform: translate(-50%, -10px) scale(1.3); }
+    35% { transform: translate(-50%, -16px) scale(1); }
+    100% { transform: translate(calc(-50% + var(--dx)), -160px) scale(.9) rotate(var(--rot)); opacity: 0; }
+  }
+  @keyframes drift {
+    0% { transform: translate(-50%, 0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translate(calc(-50% + 30px), -50px); opacity: 0; }
+  }
+
+  /* title cards */
+  .card {
+    position: fixed; inset: 0; display: grid; place-items: center; text-align: center; z-index: 10;
+    background: radial-gradient(circle at center, #2a2a6a 0%, #141238 60%, #08071f 100%);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .card.gone { opacity: 0; pointer-events: none; transform: scale(1.15); }
+  .card h1 {
+    margin: 0; font-family: var(--title); font-weight: normal; text-transform: uppercase;
+    font-size: clamp(54px, 13vw, 150px); letter-spacing: .04em;
+    color: var(--gold); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
+    text-shadow: 6px 6px 0 var(--red), 9px 9px 0 var(--ink);
+  }
+  .card h1 span { display: inline-block; transform: scale(0); animation: boing .7s cubic-bezier(.3, 2, .5, 1) forwards; }
+  .card p { font-size: clamp(18px, 2.6vw, 26px); margin: 22px 16px 0; opacity: 0; animation: show .5s 1.2s forwards; }
+  .card small { display: block; margin-top: 26px; font-size: 14px; opacity: 0; animation: show .5s 1.8s forwards; }
+  .card button {
+    margin-top: 26px; font-family: var(--title); font-size: 15px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink); background: var(--gold); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+    padding: 12px 24px; border-radius: 14px; cursor: pointer; transition: transform .12s;
+  }
+  .card button:hover, .card button:focus-visible { transform: translate(-2px, -2px) rotate(-2deg); outline: none; }
+  @keyframes boing { to { transform: scale(1); } }
+  @keyframes show { to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card h1 span { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+
+<svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="A cartoon guy lying awake alone in bed on a rainy night, thinking about the girl he loves">
+  <defs>
+    <radialGradient id="bulbHalo">
+      <stop offset="0" stop-color="#ffd23f" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffd23f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lampGlow">
+      <stop offset="0" stop-color="#ffd88a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffd88a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="winSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10123a"/><stop offset=".7" stop-color="#2a2a6a"/><stop offset="1" stop-color="#4a3a7a"/>
+    </linearGradient>
+    <clipPath id="winClip3"><rect x="1190" y="150" width="250" height="300"/></clipPath>
+    <radialGradient id="auraGrad">
+      <stop offset="0" stop-color="#ff9ac0" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff9ac0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blueGrad">
+      <stop offset="0" stop-color="#6a8aff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#6a8aff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- night bedroom, bluer and colder than when she was here -->
+  <rect x="-300" y="-100" width="2200" height="860" fill="#26285a"/>
+  <g id="stripes"></g>
+
+  <!-- rainy window, the moon hidden behind clouds -->
+  <g clip-path="url(#winClip3)">
+    <rect x="1190" y="150" width="250" height="300" fill="url(#winSky)"/>
+    <circle cx="1384" cy="212" r="26" fill="#d8dcf0" opacity=".5"/>
+    <path id="cloud" class="thin" d="M1330 230 Q1330 206 1356 208 Q1366 186 1394 196 Q1420 186 1428 212 Q1452 214 1446 236 Z" fill="#4a4a8a"/>
+    <g id="winCity"></g>
+    <g id="rain"></g>
+  </g>
+  <rect x="1184" y="144" width="262" height="312" fill="none" stroke="#c8ccee" stroke-width="12"/>
+  <rect class="ink" x="1178" y="138" width="274" height="324" fill="none"/>
+  <rect class="ink" x="1190" y="150" width="250" height="300" fill="none"/>
+  <rect class="thin" x="1310" y="150" width="9" height="300" fill="#c8ccee"/>
+  <rect class="thin" x="1190" y="296" width="250" height="9" fill="#c8ccee"/>
+  <rect class="ink" x="1166" y="456" width="298" height="16" rx="3" fill="#c8ccee"/>
+  <path id="moonbeam" d="M1190 456 L1440 456 L1150 900 L640 900Z" fill="#a8b8ff" opacity=".05"/>
+  <rect class="thin" x="1140" y="118" width="350" height="9" rx="4.5" fill="#9a92d0"/>
+  <path id="curtL" class="thin" d="M1160 126 L1234 126 Q1222 300 1240 476 L1150 476 Q1170 300 1160 126Z" fill="#c8ccee" fill-opacity=".4"/>
+  <path id="curtR" class="thin" d="M1470 126 L1396 126 Q1408 300 1390 476 L1480 476 Q1460 300 1470 126Z" fill="#c8ccee" fill-opacity=".4"/>
+
+  <!-- framed memories on the wall: the rooftop and the pasta night -->
+  <rect class="ink" x="190" y="230" width="130" height="96" fill="#ffd23f"/>
+  <rect class="thin" x="200" y="240" width="110" height="76" fill="#2a2068"/>
+  <circle cx="290" cy="258" r="9" fill="#fff3c4"/>
+  <path class="thin" d="M206 316 L206 284 L238 274 L272 284 L272 316Z" fill="#5d4c98"/>
+  <path d="M233 284 L233 276 M249 283 L249 275" stroke="#1a1020" stroke-width="4" stroke-linecap="round"/>
+  <rect class="ink" x="340" y="250" width="96" height="84" fill="#fffaf0"/>
+  <rect class="thin" x="349" y="259" width="78" height="66" fill="#ffd6a0"/>
+  <path class="thin" d="M362 296 Q388 324 414 296Z" fill="#fffaf0"/>
+  <ellipse class="thin" cx="388" cy="296" rx="26" ry="6" fill="#f0a030"/>
+
+  <!-- floor -->
+  <rect class="ink" x="-300" y="760" width="2200" height="300" fill="#2e2638"/>
+  <rect class="ink" x="-300" y="748" width="2200" height="14" fill="#3e3660"/>
+  <ellipse class="ink" cx="800" cy="884" rx="560" ry="46" fill="#4a3060"/>
+
+  <!-- left nightstand: lamp, his phone with no new messages -->
+  <circle id="lampLight" cx="300" cy="500" r="300" fill="url(#lampGlow)"/>
+  <rect class="ink" x="240" y="604" width="160" height="146" rx="4" fill="#5a4038"/>
+  <path class="thin" d="M250 668 H390" fill="none"/>
+  <circle class="thin" cx="320" cy="640" r="5" fill="#ffd23f"/>
+  <circle class="thin" cx="320" cy="704" r="5" fill="#ffd23f"/>
+  <path class="ink" d="M254 528 L346 528 L330 474 L270 474Z" fill="#ffd88a"/>
+  <path id="lampShine" d="M264 528 L336 528" stroke="#fff3c4" stroke-width="4"/>
+  <rect class="thin" x="300" y="528" width="4" height="46" fill="#3a2a2a"/>
+  <path class="ink" d="M286 604 Q280 586 300 572 Q320 586 314 604Z" fill="#c8a0c0"/>
+  <g id="phone">
+    <rect class="thin" x="346" y="592" width="40" height="12" rx="3" fill="#1a1020"/>
+    <rect id="phoneGlow" x="350" y="594" width="32" height="7" rx="2" fill="#8ab8ff" opacity="0"/>
+  </g>
+
+  <!-- right nightstand: clock, and her photo -->
+  <rect class="ink" x="1200" y="604" width="160" height="146" rx="4" fill="#5a4038"/>
+  <path class="thin" d="M1210 668 H1350" fill="none"/>
+  <circle class="thin" cx="1280" cy="640" r="5" fill="#ffd23f"/>
+  <circle class="thin" cx="1280" cy="704" r="5" fill="#ffd23f"/>
+  <rect class="ink" x="1214" y="562" width="88" height="42" rx="7" fill="#1a1020"/>
+  <text id="digi" x="1258" y="591" fill="#ff4a5a" font-family="Consolas, 'Courier New', monospace" font-size="22" font-weight="bold" text-anchor="middle">3:12</text>
+  <!-- little photo of her in a red frame -->
+  <g id="photo">
+    <rect class="ink" x="1310" y="540" width="44" height="64" rx="3" fill="#e0243f"/>
+    <rect class="thin" x="1316" y="546" width="32" height="44" fill="#ffd6e4"/>
+    <path d="M1322 578 Q1320 560 1332 556 Q1344 560 1342 578 Q1340 584 1332 584 Q1324 584 1322 578Z" fill="#1d0f0a"/>
+    <circle cx="1332" cy="568" r="7" fill="#7b4a32"/>
+    <path d="M1325 590 Q1332 580 1339 590Z" fill="#e0243f"/>
+    <path d="M1329 569 q1.5 1.5 3 0 M1333 569 q1.5 1.5 3 0" stroke="#1a1020" stroke-width="1" fill="none"/>
+    <path class="thin" d="M1332 604 L1340 612" fill="none"/>
+  </g>
+
+  <!-- the bed -->
+  <path class="ink" d="M450 640 L450 380 Q450 336 494 336 L1106 336 Q1150 336 1150 380 L1150 640Z" fill="#6a62a0"/>
+  <g id="tufts"></g>
+  <path id="fwire" stroke="#1a1020" stroke-width="2" fill="none"/>
+  <g id="fbulbs"></g>
+  <circle id="aura" cx="900" cy="520" r="280" fill="url(#auraGrad)" opacity="0"/>
+  <circle id="blue" cx="720" cy="520" r="320" fill="url(#blueGrad)" opacity=".6"/>
+  <!-- her pillow, still dented -->
+  <g id="herPillow">
+    <path class="ink" d="M772 566 Q762 504 812 500 L962 500 Q1012 504 1002 566 Q998 592 952 592 L822 592 Q776 592 772 566Z" fill="#f4e0ee"/>
+    <path d="M840 548 Q887 574 934 548" stroke="#d0b8cc" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M820 520 l4 -4 M980 528 l-5 -3" stroke="#d0b8cc" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <path class="ink" d="M596 566 Q586 504 636 500 L786 500 Q836 504 826 566 Q822 592 776 592 L646 592 Q600 592 596 566Z" fill="#e0e0f4"/>
+
+  <!-- HER: only a memory now, see-through and glowing -->
+  <g id="lady" transform="translate(888 850) scale(-1.5 1.5)" opacity="0">
+    <g id="ladyBody">
+      <g id="ladyHair">
+        <path class="ink" d="M-16 -236 Q-36 -212 -31 -172 Q-36 -150 -25 -136 Q-13 -128 -5 -142 Q-1 -162 -5 -182 Q-1 -212 8 -242Z" fill="#1d0f0a"/>
+        <path d="M-26 -200 Q-30 -176 -24 -150" stroke="#4a2e24" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g>
+      <path class="ink" d="M-16 -176 Q-22 -162 -17 -150 Q-12 -138 -10 -130 Q-27 -112 -28 -96 Q-30 -86 -27 -78 Q0 -71 27 -78 Q30 -86 28 -96 Q27 -112 10 -130 Q12 -138 17 -150 Q22 -162 16 -176 Q0 -170 -16 -176Z" fill="#f49ab4"/>
+      <path class="ink" d="M-5 -193 L5 -193 L6 -174 Q0 -171 -6 -174Z" fill="#7b4a32"/>
+      <path d="M-6 -177 Q0 -170 6 -177" stroke="#ffd23f" stroke-width="2" fill="none"/>
+      <g id="ladyHead">
+        <path class="ink" d="M-13 -216 Q-14 -238 4 -239 Q22 -239 23 -220 Q24 -210 21 -203 Q17 -193 12 -189 Q7 -186 2 -188 Q-8 -192 -12 -202 Q-14 -209 -13 -216Z" fill="#7b4a32"/>
+        <path class="ink" d="M-18 -214 Q-20 -246 4 -246 Q27 -246 26 -222 Q17 -235 4 -233 Q-6 -231 -10 -216 Q-12 -204 -16 -196 Q-21 -204 -18 -214Z" fill="#1d0f0a"/>
+        <circle cx="-11" cy="-198" r="4" fill="none" stroke="#ffd23f" stroke-width="2.2"/>
+        <ellipse cx="6" cy="-203" rx="4.5" ry="2.5" fill="#ff6b8a" opacity=".5"/>
+        <!-- happy closed eyes, the way he remembers her smiling -->
+        <path d="M1 -213 Q7 -219 13 -213 M15 -213.5 Q19.5 -218.5 24 -214" stroke="#1a1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M2 -225 Q7 -229 12 -226 M15.5 -226 Q19.5 -229 24 -226" stroke="#1a1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse id="ladyMouth" cx="13.4" cy="-196.2" rx="3" ry=".2" fill="#4a0a14"/>
+        <path d="M9 -198 Q13.4 -192 18 -198" stroke="#c8102e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="ladyArmF">
+        <path class="ink" d="M11 -170 L13 -108 L21 -108 L19 -170Z" fill="#7b4a32"/>
+        <circle class="ink" cx="17" cy="-103" r="5.5" fill="#7b4a32"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- HIM: alone on his side, facing her empty pillow -->
+  <g id="guy" transform="translate(712 842) scale(1.5)">
+    <g id="guyBody">
+      <g id="guyArmB">
+        <path class="ink" d="M-23.5 -146 L-26 -110 L-16 -110 L-13 -146Z" fill="#f2c9a8"/>
+        <path class="ink" d="M-23 -172 L-25 -142 L-11 -142 L-9 -172Z" fill="#1f1d24"/>
+        <circle class="ink" cx="-21" cy="-104" r="7" fill="#ffd9bf"/>
+      </g>
+      <path class="ink" d="M-24 -178 Q-27 -140 -20 -90 L20 -90 Q27 -140 24 -178 Q0 -186 -24 -178Z" fill="#1f1d24"/>
+      <path d="M-7 -182 Q0 -175 7 -182" stroke="#45414f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <rect class="ink" x="-6" y="-197" width="12" height="16" fill="#ffd9bf"/>
+      <g id="guyHead">
+        <ellipse class="ink" cx="-12" cy="-214" rx="5" ry="7" fill="#ffd9bf"/>
+        <path class="ink" d="M-16 -232 Q-20 -200 -4 -192 Q12 -186 22 -198 Q30 -210 26 -228 Q22 -250 4 -250 Q-12 -250 -16 -232Z" fill="#ffd9bf"/>
+        <g id="guyCurls"></g>
+        <ellipse id="guyBlush" cx="4" cy="-205" rx="4" ry="2.5" fill="#ff8a8a" opacity=".25"/>
+        <g class="eye gEye" data-cx="8" data-cy="-221">
+          <ellipse class="ink" cx="8" cy="-221" rx="6" ry="8" fill="#fff"/>
+          <circle class="pupil" cx="10.5" cy="-219" r="2.8" fill="#1a1020"/>
+          <circle class="shine" cx="11.5" cy="-220.5" r="1" fill="#fff"/>
+          <path class="heartEye" transform="translate(9.5 -221) scale(1.3)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+        </g>
+        <g class="eye gEye" data-cx="19" data-cy="-221">
+          <ellipse class="ink" cx="19" cy="-221" rx="5" ry="7.5" fill="#fff"/>
+          <circle class="pupil" cx="21" cy="-219" r="2.6" fill="#1a1020"/>
+          <circle class="shine" cx="22" cy="-220.5" r="1" fill="#fff"/>
+          <path class="heartEye" transform="translate(20 -221) scale(1.15)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+        </g>
+        <!-- sad brows: inner ends tilted up -->
+        <path id="guyBrows" d="M2 -232 Q7 -234 12 -237 M15 -237 Q19.5 -234 24 -232" stroke="#1a1020" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path class="ink" d="M23 -216 Q32 -211 24 -205" fill="#ffd9bf"/>
+        <ellipse id="guyMouth" cx="16" cy="-200" rx="3.5" ry="1" fill="#8a1a2a" stroke="#1a1020" stroke-width="1.5" opacity="0"/>
+        <path id="guyFrown" d="M11 -199 Q16 -202.5 21 -198.5" stroke="#1a1020" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path id="guySmile" d="M11 -201 Q16 -197.5 21 -201.5" stroke="#1a1020" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0"/>
+        <g id="tears"></g>
+      </g>
+      <g id="guyArmF">
+        <path class="ink" d="M13 -146 L16 -110 L26 -110 L24.5 -146Z" fill="#ffd9bf"/>
+        <path class="ink" d="M9 -172 L11 -142 L26 -142 L23 -172Z" fill="#1f1d24"/>
+        <circle class="ink" cx="21" cy="-104" r="7" fill="#ffd9bf"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- the duvet: her half lies flat -->
+  <g id="blanket">
+    <path id="duvet" class="ink" d="M436 660 Q462 612 540 614 Q620 602 700 620 Q790 610 880 640 Q970 640 1060 640 Q1136 634 1164 660 L1196 806 L404 806Z" fill="#8a3a6a"/>
+    <path d="M530 650 Q566 720 548 796 M700 654 Q730 724 704 796 M900 660 Q872 724 896 796 M1074 660 Q1044 720 1060 796" stroke="#6a2a52" stroke-width="3" fill="none"/>
+    <g id="duvetHearts"></g>
+    <path class="ink" d="M404 806 L1196 806 L1206 850 L394 850Z" fill="#6a2a52"/>
+  </g>
+  <rect class="ink" x="384" y="850" width="832" height="24" rx="4" fill="#5a4038"/>
+  <rect class="ink" x="398" y="874" width="18" height="16" fill="#3a2a24"/>
+  <rect class="ink" x="1184" y="874" width="18" height="16" fill="#3a2a24"/>
+  <!-- the cat, curled up on her side to keep it warm -->
+  <g id="cat">
+    <path class="ink" d="M1018 664 Q1044 660 1038 646 Q1030 638 1022 648" fill="none"/>
+    <ellipse class="ink" cx="998" cy="654" rx="30" ry="14" fill="#2a2030"/>
+    <circle class="ink" cx="972" cy="650" r="12" fill="#2a2030"/>
+    <path class="ink" d="M963 642 L962 630 L971 639Z M975 639 L982 629 L983 642Z" fill="#2a2030"/>
+    <path d="M965 651 q3 2 6 0 M974 651 q3 2 6 0" stroke="#fffaf0" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- lights out -->
+  <rect id="night" x="-300" y="-100" width="2200" height="1100" fill="#06051a" opacity="0" pointer-events="none"/>
+</svg>
+
+<!-- THE DREAM: a city park at dusk, the two of them together -->
+<svg id="park" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-label="A city park at dusk where the two of them stand together while he tells her how much he misses her">
+  <defs>
+    <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1650"/><stop offset=".45" stop-color="#6a3a9a"/><stop offset=".78" stop-color="#e0708a"/><stop offset="1" stop-color="#ffb070"/>
+    </linearGradient>
+    <radialGradient id="streetGlow">
+      <stop offset="0" stop-color="#ffd88a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffd88a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="parkAura">
+      <stop offset="0" stop-color="#ff9ac0" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#ff9ac0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- sky, moon, the city behind the trees -->
+  <rect x="-300" y="-100" width="2200" height="720" fill="url(#duskSky)"/>
+  <g id="parkStars"></g>
+  <circle class="thin" cx="1250" cy="150" r="32" fill="#fff3c4"/>
+  <g id="skyline"></g>
+  <g id="trees"></g>
+
+  <!-- grass, flowers, the walking path -->
+  <rect class="ink" x="-300" y="600" width="2200" height="400" fill="#3f8a52"/>
+  <g id="flowers"></g>
+  <path class="ink" d="M-300 770 Q400 735 800 748 Q1200 760 1900 730 L1900 868 Q1200 886 800 870 Q400 858 -300 890Z" fill="#d8b890"/>
+  <path d="M-200 812 Q400 790 800 806 Q1200 818 1800 790" stroke="#c09a70" stroke-width="3" fill="none" stroke-dasharray="14 18"/>
+
+  <!-- park bench -->
+  <rect class="ink" x="1150" y="630" width="12" height="130" fill="#3a2a2a"/>
+  <rect class="ink" x="1318" y="630" width="12" height="130" fill="#3a2a2a"/>
+  <rect class="ink" x="1130" y="640" width="220" height="16" rx="4" fill="#a8683a"/>
+  <rect class="ink" x="1130" y="664" width="220" height="16" rx="4" fill="#a8683a"/>
+  <rect class="ink" x="1124" y="700" width="232" height="18" rx="4" fill="#c07a44"/>
+
+  <!-- street lamps -->
+  <circle id="glow1" cx="420" cy="420" r="200" fill="url(#streetGlow)"/>
+  <circle id="glow2" cx="1450" cy="420" r="200" fill="url(#streetGlow)"/>
+  <g>
+    <rect class="ink" x="412" y="430" width="16" height="330" fill="#2a2440"/>
+    <path class="ink" d="M392 430 L448 430 L438 396 L402 396Z" fill="#ffe8a0"/>
+    <path class="ink" d="M396 396 L444 396 L420 378Z" fill="#2a2440"/>
+    <rect class="ink" x="402" y="756" width="36" height="12" fill="#2a2440"/>
+  </g>
+  <g>
+    <rect class="ink" x="1442" y="430" width="16" height="330" fill="#2a2440"/>
+    <path class="ink" d="M1422 430 L1478 430 L1468 396 L1432 396Z" fill="#ffe8a0"/>
+    <path class="ink" d="M1426 396 L1474 396 L1450 378Z" fill="#2a2440"/>
+    <rect class="ink" x="1432" y="756" width="36" height="12" fill="#2a2440"/>
+  </g>
+  <circle id="parkAuraC" cx="800" cy="520" r="320" fill="url(#parkAura)" opacity="0"/>
+
+  <!-- HIM, standing -->
+  <g id="pGuy" transform="translate(690 800) scale(1.8)">
+    <ellipse cx="2" cy="0" rx="34" ry="6" fill="#000" opacity=".3"/>
+    <g id="pGuyBody">
+      <g id="pGuyArmB">
+        <path class="ink" d="M-23.5 -146 L-26 -110 L-16 -110 L-13 -146Z" fill="#f2c9a8"/>
+        <path class="ink" d="M-23 -172 L-25 -142 L-11 -142 L-9 -172Z" fill="#1f1d24"/>
+        <circle class="ink" cx="-21" cy="-104" r="7" fill="#ffd9bf"/>
+      </g>
+      <path class="ink" d="M-14 -96 L-16 -12 L-4 -12 L-2 -96Z" fill="#1a2650"/>
+      <path class="ink" d="M2 -96 L4 -12 L16 -12 L14 -96Z" fill="#22336a"/>
+      <path d="M9 -90 L10 -18" stroke="#3a5294" stroke-width="1.5" fill="none"/>
+      <path class="ink" d="M-24 0 Q-24 -15 -12 -15 L-2 -15 Q2 -4 0 0Z" fill="#f4f0ea"/>
+      <path class="ink" d="M2 -15 L14 -15 Q30 -13 30 -2 L30 0 L2 0Z" fill="#f4f0ea"/>
+      <path d="M-22 -4 H-1 M4 -4 H28" stroke="#1a1020" stroke-width="1.5"/>
+      <path class="ink" d="M-24 -178 Q-27 -140 -20 -90 L20 -90 Q27 -140 24 -178 Q0 -186 -24 -178Z" fill="#1f1d24"/>
+      <path d="M-7 -182 Q0 -175 7 -182" stroke="#45414f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M13 -162 Q17 -130 13 -100" stroke="#3a3744" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <rect class="ink" x="-6" y="-197" width="12" height="16" fill="#ffd9bf"/>
+      <g id="pGuyHead">
+        <ellipse class="ink" cx="-12" cy="-214" rx="5" ry="7" fill="#ffd9bf"/>
+        <path class="ink" d="M-16 -232 Q-20 -200 -4 -192 Q12 -186 22 -198 Q30 -210 26 -228 Q22 -250 4 -250 Q-12 -250 -16 -232Z" fill="#ffd9bf"/>
+        <g id="pGuyCurls"></g>
+        <ellipse cx="4" cy="-205" rx="4" ry="2.5" fill="#ff8a8a" opacity=".5"/>
+        <g class="eye pgEye" data-cx="8" data-cy="-221">
+          <ellipse class="ink" cx="8" cy="-221" rx="6" ry="8" fill="#fff"/>
+          <circle class="pupil" cx="10.5" cy="-220" r="2.8" fill="#1a1020"/>
+          <path class="heartEye" transform="translate(9.5 -221) scale(1.3)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+        </g>
+        <g class="eye pgEye" data-cx="19" data-cy="-221">
+          <ellipse class="ink" cx="19" cy="-221" rx="5" ry="7.5" fill="#fff"/>
+          <circle class="pupil" cx="21" cy="-220" r="2.6" fill="#1a1020"/>
+          <path class="heartEye" transform="translate(20 -221) scale(1.15)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+        </g>
+        <!-- sad brows: inner ends tilted up -->
+        <path d="M2 -232 Q7 -234 12 -237 M15 -237 Q19.5 -234 24 -232" stroke="#1a1020" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path class="ink" d="M23 -216 Q32 -211 24 -205" fill="#ffd9bf"/>
+        <ellipse id="pGuyMouth" cx="16" cy="-200" rx="3.5" ry="1" fill="#8a1a2a" stroke="#1a1020" stroke-width="1.5" opacity="0"/>
+        <path id="pGuySmile" d="M11 -199 Q16 -202.5 21 -198.5" stroke="#1a1020" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <g id="pTears"></g>
+      </g>
+      <g id="pGuyArmF">
+        <path class="ink" d="M13 -146 L16 -110 L26 -110 L24.5 -146Z" fill="#ffd9bf"/>
+        <path class="ink" d="M9 -172 L11 -142 L26 -142 L23 -172Z" fill="#1f1d24"/>
+        <circle class="ink" cx="21" cy="-104" r="7" fill="#ffd9bf"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- HER, standing in her red dress, facing him -->
+  <g id="pLady" transform="translate(910 800) scale(-1.8 1.8)">
+    <ellipse cx="2" cy="0" rx="28" ry="6" fill="#000" opacity=".3"/>
+    <g id="pLadyBody">
+      <g id="pLadyHair">
+        <path class="ink" d="M-16 -236 Q-36 -212 -31 -172 Q-36 -150 -25 -136 Q-13 -128 -5 -142 Q-1 -162 -5 -182 Q-1 -212 8 -242Z" fill="#1d0f0a"/>
+        <path d="M-26 -200 Q-30 -176 -24 -150" stroke="#4a2e24" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="pLadyArmB">
+        <path class="ink" d="M-19 -170 L-21 -108 L-13 -108 L-11 -170Z" fill="#6b3d28"/>
+        <circle class="ink" cx="-17" cy="-103" r="5.5" fill="#6b3d28"/>
+      </g>
+      <path class="ink" d="M-10 -60 L-9 -10 L-3 -10 L-2 -60Z" fill="#6b3d28"/>
+      <path class="ink" d="M3 -60 L5 -10 L11 -10 L12 -60Z" fill="#7b4a32"/>
+      <path class="ink" d="M-12 0 L-12 -11 L-1 -11 L0 0Z" fill="#d8233f"/>
+      <path class="ink" d="M4 -11 L13 -11 Q23 -6 23 0 L6 0 L5 -5Z" fill="#d8233f"/>
+      <path class="ink" d="M-16 -176 Q-22 -162 -17 -150 Q-12 -138 -10 -130 Q-27 -112 -28 -92 Q-27 -72 -23 -52 Q0 -45 23 -52 Q27 -72 28 -92 Q27 -112 10 -130 Q12 -138 17 -150 Q22 -162 16 -176 Q0 -170 -16 -176Z" fill="#e0243f"/>
+      <path d="M11 -120 Q19 -98 16 -70" stroke="#ff8a9a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path class="thin" d="M12 -78 L10 -51" fill="none"/>
+      <path class="thin" d="M-10 -130 Q0 -126 10 -130" fill="none"/>
+      <path class="ink" d="M-5 -193 L5 -193 L6 -174 Q0 -171 -6 -174Z" fill="#7b4a32"/>
+      <path d="M-6 -177 Q0 -170 6 -177" stroke="#ffd23f" stroke-width="2" fill="none"/>
+      <g id="pLadyHead">
+        <path class="ink" d="M-13 -216 Q-14 -238 4 -239 Q22 -239 23 -220 Q24 -210 21 -203 Q17 -193 12 -189 Q7 -186 2 -188 Q-8 -192 -12 -202 Q-14 -209 -13 -216Z" fill="#7b4a32"/>
+        <path d="M21 -212 Q19 -205 14 -203" stroke="#a8684a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>
+        <path class="ink" d="M-18 -214 Q-20 -246 4 -246 Q27 -246 26 -222 Q17 -235 4 -233 Q-6 -231 -10 -216 Q-12 -204 -16 -196 Q-21 -204 -18 -214Z" fill="#1d0f0a"/>
+        <path d="M-6 -240 Q6 -243 16 -238" stroke="#5a3a30" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="-11" cy="-198" r="4" fill="none" stroke="#ffd23f" stroke-width="2.2"/>
+        <ellipse cx="6" cy="-203" rx="4.5" ry="2.5" fill="#ff6b8a" opacity=".4"/>
+        <g class="eye plEye" data-cx="7" data-cy="-214">
+          <path class="thin" d="M1 -214 Q7 -221 13 -214 Q7 -209 1 -214Z" fill="#fff"/>
+          <circle class="pupil" cx="8.5" cy="-214.2" r="2.5" fill="#1a1020"/>
+          <path class="heartEye" transform="translate(8 -214.5) scale(1.1)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+          <path d="M0 -214 Q7 -222.5 14 -215 L17.5 -218.5 M5 -219.5 L4 -223 M9 -220 L9.5 -223.5" stroke="#1a1020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="eye plEye" data-cx="19.5" data-cy="-214.5">
+          <path class="thin" d="M15 -214.5 Q19.5 -220 24 -215 Q19.5 -210.5 15 -214.5Z" fill="#fff"/>
+          <circle class="pupil" cx="20.5" cy="-214.6" r="2.2" fill="#1a1020"/>
+          <path class="heartEye" transform="translate(20 -215) scale(1)" d="M0 2.6 C-4.2 -.4 -3.2 -4.2 0 -2 C3.2 -4.2 4.2 -.4 0 2.6Z" fill="#e0243f" stroke="#1a1020" stroke-width="1" visibility="hidden"/>
+          <path d="M14.5 -214.5 Q19.5 -221.5 24.5 -215.5 L27.5 -218.5 M20 -219.5 L20.5 -223" stroke="#1a1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </g>
+        <path id="pLadyBrows" d="M2 -225 Q7 -229 12 -226 M15.5 -226 Q19.5 -229 24 -226" stroke="#1a1020" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M20 -207.5 Q23 -204.5 20.5 -202.5" stroke="#1a1020" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse id="pLadyMouth" cx="13.4" cy="-196.2" rx="3" ry=".2" fill="#4a0a14"/>
+        <path d="M9.8 -196.6 Q11.5 -198.8 13.4 -197.7 Q15.3 -198.8 17 -196.6 Q13.4 -195.8 9.8 -196.6Z" fill="#c8102e" stroke="#1a1020" stroke-width="1" stroke-linejoin="round"/>
+        <g id="pLadyLipLow">
+          <path d="M10.1 -196.3 Q13.4 -192.6 16.7 -196.3 Q13.4 -195.6 10.1 -196.3Z" fill="#e0304a" stroke="#1a1020" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M12.4 -194.6 Q13.4 -194.1 14.4 -194.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".7" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g id="pLadyArmF">
+        <path class="ink" d="M11 -170 L13 -108 L21 -108 L19 -170Z" fill="#7b4a32"/>
+        <path d="M12.6 -118 L20.6 -118" stroke="#ffd23f" stroke-width="3"/>
+        <circle class="ink" cx="17" cy="-103" r="5.5" fill="#7b4a32"/>
+      </g>
+    </g>
+  </g>
+  <g id="pFlies"></g>
+</svg>
+
+<div id="fade"><p>Later that night...</p></div>
+
+<div class="chapter" id="chapterLabel">Victoria · Thinking of Her</div>
+<button class="mute" id="mute" type="button" aria-pressed="false">Sound: On</button>
+<div class="hint" id="hint">Tap anywhere to turn the sound on</div>
+<div class="bubble" id="bubble"><span class="who" id="who"></span><span id="line"></span></div>
+
+<div class="card gone" id="intro" style="display: none">
+  <div>
+    <h1 id="title"></h1>
+    <p>Thinking of her</p>
+    <small>Click to start · turn your sound on</small>
+  </div>
+</div>
+
+<div class="card gone" id="ending">
+  <div>
+    <h1 style="font-size: clamp(32px, 6.5vw, 74px)">Please stay.</h1>
+    <p>Goodnight, Victoria.</p>
+    <button id="replay" type="button">Watch again</button>
+  </div>
+</div>
+
+<audio id="song" src="mirror.mp3" preload="auto"></audio>
+<script src="sound.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M = reduce ? 0.3 : 1;
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const svgEl = (tag, attrs, parent) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    parent && parent.appendChild(el);
+    return el;
+  };
+
+  // ---------- story ----------
+  // think: thought bubble   memory: she appears as a memory   cry: tears   reach: reaches for her side
+  // look: 'up' | 'pillow' | 'photo'   smile: a small smile through it   hearts: heart eyes + floating hearts
+  const SCRIPT = [
+    // the park: he finally says it, and she doesn't argue back, she just listens
+    { who: 'him', text: "Hey... can I tell you something?" },
+    { who: 'her', text: "I'm listening." },
+    { who: 'him', text: "I know things got bad between us. But please... just hear me out." },
+    { who: 'him', text: "Breaking up isn't the answer. It doesn't fix anything. It just takes you away from me." },
+    { who: 'him', text: "And losing you... that's a punishment I honestly can't carry.", cry: true },
+    { who: 'him', text: "I'm not gonna pretend I'm okay. I'm not. It's on my mind every day, and it's so heavy." },
+    { who: 'him', text: "I never meant to start those arguments. I hate that we ended up here.", cry: true },
+    { who: 'him', text: "And I'm sorry for the hurtful things I said. You didn't deserve any of them." },
+    { who: 'him', text: "Those words came from me hurting, not from how I feel about you. I'm so, so sorry.", cry: true },
+    { who: 'him', text: "Because I love you. That has never changed. Not for one second." },
+    { who: 'him', text: "And I need you to know the truth about those arguments..." },
+    { who: 'him', text: "It was never because you're not enough for me. You've always been more than enough." },
+    { who: 'him', text: "It's because I miss you. I miss the fun you. I miss us laughing at nothing.", cry: true },
+    { who: 'him', text: "I know I say it all wrong. But every time I say \"I need you\"... that's all I really mean." },
+    { who: 'him', text: "I'll work on how I say things. I promise. Just don't give up on us." },
+    { who: 'him', text: "So please... don't leave me.", pause: 2400, cry: true },
+    { who: 'him', text: "Stay with me. Please." },
+    // later that night, alone in bed
+    { who: 'him', scene: 'bed', think: true, text: "God... please. Please let her understand.", look: 'up', sigh: true },
+    { who: 'him', think: true, text: "I miss her so much.", cry: true, look: 'photo' },
+    { who: 'him', think: true, text: "I don't know how long I can handle this.", cry: true, look: 'up' },
+    { who: 'him', text: "Goodnight, Victoria.", whisper: true, look: 'pillow' },
+    { who: 'him', text: "I miss you.", whisper: true, look: 'pillow', cry: true },
+  ];
+
+  'Victoria'.split('').forEach((c, i) => {
+    const s = document.createElement('span');
+    s.textContent = c; s.style.animationDelay = (0.1 + i * 0.09) + 's';
+    $('title').appendChild(s);
+  });
+
+  // ---------- bedroom ----------
+  for (let x = -300; x < 1900; x += 64) svgEl('rect', { x, y: -100, width: 24, height: 848, fill: '#2c2e64' }, $('stripes'));
+  for (let r = 0; r < 3; r++) for (let x = 500; x <= 1100; x += 75)
+    svgEl('circle', { cx: x + (r % 2) * 37, cy: 390 + r * 70, r: 3.5, fill: '#524a88' }, $('tufts'));
+  for (let wx = 1190; wx < 1440;) {
+    const w = rand(28, 54), top = rand(340, 410);
+    svgEl('rect', { class: 'thin', x: wx, y: top, width: w, height: 460 - top, fill: '#22204e' }, $('winCity'));
+    for (let yy = top + 8; yy < 445; yy += 14)
+      for (let xx = wx + 5; xx < wx + w - 8; xx += 10)
+        if (Math.random() < .12) svgEl('rect', { x: xx, y: yy, width: 4, height: 6, fill: '#ffd23f', opacity: .7 }, $('winCity'));
+    wx += w + 2;
+  }
+  const drops = [];
+  for (let i = 0; i < 40; i++) drops.push({ el: svgEl('path', { stroke: '#a8c0ff', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: .6 }, $('rain')), x: rand(1180, 1460), y: rand(140, 460), v: rand(380, 520) });
+  const heartD = 'M0 4 C-7 -1 -5 -7 0 -3 C5 -7 7 -1 0 4Z';
+  for (let i = 0; i < 22; i++) {
+    const x = rand(470, 1130), y = rand(680, 790);
+    svgEl('path', { d: heartD, transform: `translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${rand(.8, 1.4).toFixed(2)})`, fill: '#c870a0', opacity: .45 }, $('duvetHearts'));
+  }
+  // fairy lights: some bulbs have burnt out since she left
+  const FB = 12, fbulbs = [];
+  for (let i = 0; i < FB; i++) {
+    const g = svgEl('g', {}, $('fbulbs'));
+    const dead = [2, 5, 9].includes(i);
+    svgEl('circle', { r: 12, fill: 'url(#bulbHalo)', visibility: dead ? 'hidden' : 'visible' }, g);
+    svgEl('circle', { class: 'thin', r: 4, fill: dead ? '#4a4660' : ['#ffd23f', '#ffb3c8', '#fff3c4'][i % 3] }, g);
+    fbulbs.push(g);
+  }
+  const room = { dark: 0, darkT: 0, aura: 0, auraT: 0, blue: .6, blueT: .6, beat: 0, phone: 0 };
+  function lightsOut(on) {
+    room.darkT = on ? .55 : 0;
+    $('lampLight').setAttribute('visibility', on ? 'hidden' : 'visible');
+    $('lampShine').setAttribute('visibility', on ? 'hidden' : 'visible');
+    Sound.click();
+  }
+  function animateRoom(t, dt) {
+    drops.forEach(d => {
+      d.y += d.v * dt * M; d.x -= 40 * dt * M;
+      if (d.y > 470) { d.y = rand(120, 150); d.x = rand(1190, 1480); }
+      d.el.setAttribute('d', `M${d.x.toFixed(1)} ${d.y.toFixed(1)} l-3 14`);
+    });
+    $('cloud').setAttribute('transform', `translate(${(Math.sin(t * .15) * 30).toFixed(1)} 0)`);
+    $('curtL').setAttribute('transform', `skewX(${(Math.sin(t * .7) * 1.5 * M).toFixed(2)})`);
+    $('curtR').setAttribute('transform', `skewX(${(Math.sin(t * .7 + 1) * -1.5 * M).toFixed(2)})`);
+    $('moonbeam').setAttribute('opacity', (.04 + .015 * Math.sin(t * .6)).toFixed(3));
+    const x0 = 474, x1 = 1126, y = 322, cy = 360 + Math.sin(t * .6) * 3 * M;
+    $('fwire').setAttribute('d', `M${x0} ${y} Q800 ${cy} ${x1} ${y}`);
+    fbulbs.forEach((b, i) => {
+      const u = (i + 1) / (FB + 1), v = 1 - u;
+      b.setAttribute('transform', `translate(${(v * v * x0 + 2 * v * u * 800 + u * u * x1).toFixed(1)} ${(v * v * y + 2 * v * u * cy + u * u * y + 5).toFixed(1)})`);
+      b.firstChild.setAttribute('opacity', (.3 + .3 * Math.sin(t * 1.2 + i * 1.7)).toFixed(2));
+    });
+    const d = new Date();
+    $('digi').textContent = `${String(d.getHours()).padStart(2, '0')}${d.getSeconds() % 2 ? ':' : ' '}${String(d.getMinutes()).padStart(2, '0')}`;
+    $('duvet').setAttribute('transform', `translate(0 ${(Math.sin(t * 1.1) * 1.2 * M).toFixed(2)})`);
+    $('cat').setAttribute('transform', `translate(998 658) scale(1 ${(1 + Math.sin(t * 1.6) * .04 * M).toFixed(3)}) translate(-998 -658)`);
+    room.dark = lerp(room.dark, room.darkT, Math.min(1, dt * 1.5));
+    $('night').setAttribute('opacity', room.dark.toFixed(3));
+    room.aura = lerp(room.aura, room.auraT, Math.min(1, dt * 1.2));
+    $('aura').setAttribute('opacity', (room.aura * (.8 + .2 * Math.sin(t * 2))).toFixed(3));
+    room.blue = lerp(room.blue, room.blueT, Math.min(1, dt * 1.2));
+    $('blue').setAttribute('opacity', room.blue.toFixed(3));
+    room.phone = Math.max(0, room.phone - dt * .4);
+    $('phoneGlow').setAttribute('opacity', room.phone.toFixed(2));
+    // heavy heart before the big thought: the room pulses slowly
+    if (room.beat > 0) {
+      room.beat -= dt;
+      const ph = (room.beat % 1);
+      const pulse = (Math.exp(-((ph - .85) ** 2) * 400) + .6 * Math.exp(-((ph - .7) ** 2) * 400)) * .01 * M;
+      $('scene').style.transform = `scale(${1 + pulse})`;
+    } else $('scene').style.transform = '';
+  }
+
+  // ---------- city park (the dream) ----------
+  for (let i = 0; i < 30; i++) svgEl('circle', { cx: rand(-200, 1800), cy: rand(0, 260), r: rand(.8, 2), fill: '#fff8d8', opacity: rand(.4, 1).toFixed(2) }, $('parkStars'));
+  for (let x = -300; x < 1900;) {
+    const w = rand(60, 140), top = rand(300, 520);
+    svgEl('rect', { class: 'thin', x, y: top, width: w, height: 600 - top, fill: Math.random() < .5 ? '#3a2a6a' : '#2e2260' }, $('skyline'));
+    for (let yy = top + 10; yy < 585; yy += 16)
+      for (let xx = x + 8; xx < x + w - 10; xx += 14)
+        if (Math.random() < .3) svgEl('rect', { x: xx, y: yy, width: 5, height: 7, fill: '#ffd23f', opacity: .85 }, $('skyline'));
+    x += w + 4;
+  }
+  for (let x = -260; x < 1900; x += rand(110, 170)) {
+    const g = svgEl('g', {}, $('trees'));
+    svgEl('rect', { class: 'thin', x: x - 7, y: 556, width: 14, height: 54, fill: '#5a3a2a' }, g);
+    const blobs = [[x, 524, rand(40, 50)], [x - 32, 548, rand(30, 38)], [x + 32, 548, rand(30, 38)], [x, 492, rand(28, 36)]];
+    blobs.forEach(([cx, cy, r]) => svgEl('circle', { cx, cy, r, fill: '#2f6a4a', stroke: '#1a1020', 'stroke-width': 6 }, g));
+    blobs.forEach(([cx, cy, r]) => svgEl('circle', { cx, cy, r, fill: '#2f6a4a' }, g));
+  }
+  for (let i = 0; i < 50; i++) {
+    const y = Math.random() < .7 ? rand(620, 730) : rand(880, 900);
+    svgEl('circle', { class: 'thin', cx: rand(-200, 1800), cy: y, r: 4, fill: ['#ff9ab8', '#ffd23f', '#fffaf0'][i % 3] }, $('flowers'));
+  }
+  const pFlies = Array.from({ length: 22 }, () => {
+    const g = svgEl('g', {}, $('pFlies'));
+    svgEl('circle', { r: 9, fill: '#ffe680', opacity: .25 }, g);
+    svgEl('circle', { r: 2.6, fill: '#fff0a8' }, g);
+    return { g, x: rand(0, 1600), y: rand(420, 860), p: rand(0, 6.3), s: rand(.2, .6) };
+  });
+
+  // ---------- his curly hair: outline pass, then fill pass so only the outer edge is inked ----------
+  [$('guyCurls'), $('pGuyCurls')].forEach(g => {
+    const curls = [];
+    const ring = (radius, from, to, step, rMin, rMax) => {
+      for (let a = from; a <= to; a += step) {
+        const rad = a * Math.PI / 180;
+        curls.push([2 + radius * Math.cos(rad) + rand(-1, 1), -236 - radius * Math.sin(rad) + rand(-1, 1), rand(rMin, rMax)]);
+      }
+    };
+    ring(9, 40, 200, 40, 7, 8.5);
+    ring(17, 30, 215, 20, 6.5, 8);
+    curls.push([-6, -244, 9], [8, -246, 9]);
+    curls.forEach(([cx, cy, r]) => svgEl('circle', { cx, cy, r, fill: '#7a4a2a', stroke: '#1a1020', 'stroke-width': 6 }, g));
+    curls.forEach(([cx, cy, r]) => svgEl('circle', { cx, cy, r, fill: '#7a4a2a' }, g));
+    curls.forEach(([cx, cy, r]) => svgEl('path', {
+      d: `M${cx - r * .45} ${cy + r * .1} q${r * .3} ${-r * .55} ${r * .7} ${-r * .1}`,
+      stroke: '#a8703e', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round'
+    }, g));
+  });
+
+  // ---------- characters ----------
+  const P = {};
+  ['guyBody','guyHead','guyArmF','guyArmB','guyMouth','guyFrown','guySmile','guyBrows','guyBlush',
+   'lady','ladyBody','ladyHead','ladyArmF','ladyMouth','ladyHair','tears']
+    .forEach(id => P[id] = $(id));
+  const eyesG = [...document.querySelectorAll('.gEye')];
+  const state = { scene: 'park', speaker: null, typing: false, look: 'up', reach: false, cry: 0, smile: false, ghost: 0, ghostT: 0, herLaugh: false, hug: false, asleep: false };
+  const PP = {};
+  ['pGuy','pGuyBody','pGuyHead','pGuyArmF','pGuyArmB','pGuyMouth','pGuySmile',
+   'pLady','pLadyBody','pLadyHead','pLadyArmF','pLadyArmB','pLadyMouth','pLadyLipLow','pLadyBrows','pLadyHair']
+    .forEach(id => PP[id] = $(id));
+  const pEyesG = [...document.querySelectorAll('.pgEye')], pEyesL = [...document.querySelectorAll('.plEye')];
+  const park = { g: 690, l: 910, gHead: 0, lHead: 0, gArm: 6, gReach: 1, lArm: 6, lReach: 1, wow: 0, hug: false, aura: 0, blinkG: 2, blinkL: 3.5 };
+  const headOf = who => state.scene === 'park'
+    ? (who === 'him' ? PP.pGuyHead : PP.pLadyHead)
+    : (who === 'him' ? P.guyHead : P.ladyHead);
+  const cur = { gHead: 0, gArm: 6, gReach: 1, look: 0, lHead: 0, ghostX: 888 };
+  let blinkG = 3, tearTimer = 0, popTimer = 0;
+  const tears = [];
+
+  function setHeartEyes(on) {
+    eyesG.forEach(e => {
+      e.querySelector('.pupil').setAttribute('visibility', on ? 'hidden' : 'visible');
+      e.querySelector('.shine').setAttribute('visibility', on ? 'hidden' : 'visible');
+      e.querySelector('.heartEye').setAttribute('visibility', on ? 'visible' : 'hidden');
+    });
+  }
+  const lid = (g, s) => g.setAttribute('transform',
+    `translate(${g.dataset.cx} ${g.dataset.cy}) scale(1 ${s}) translate(${-g.dataset.cx} ${-g.dataset.cy})`);
+
+  function animateCharacters(t, dt) {
+    const gTalk = state.speaker === 'him' && state.typing && !SCRIPT[idx]?.think;
+    const k = Math.min(1, dt * 5);
+
+    // him: slow heavy breathing, head turning between the ceiling, her pillow and her photo
+    const looks = { up: -10, pillow: 10, photo: 4 };
+    let tHead = (looks[state.look] ?? 0) + Math.sin(t * .5) * 1.5;
+    if (state.hug) tHead = 16 + Math.sin(t * .5);
+    if (state.cry > 0) tHead += Math.sin(t * 9) * .8;   // shaky
+    cur.gHead = lerp(cur.gHead, tHead * M, Math.min(1, dt * 2.5));
+    let gArmT = 4, gReach = 1;
+    if (state.reach) { gArmT = -78 + Math.sin(t * .8) * 4; gReach = 1.15; }
+    if (gTalk) { gArmT = -20; gReach = .9; }
+    if (state.hug) { gArmT = -84; gReach = 1.25; }
+    cur.gArm = lerp(cur.gArm, gArmT * M, k);
+    cur.gReach = lerp(cur.gReach, gReach, k);
+    const breath = Math.sin(t * (state.cry > 0 ? 2.4 : .9)) * 1.4;
+    const lean = state.hug ? 7 : state.reach ? 3 : 0;
+    P.guyBody.setAttribute('transform', `translate(0 ${(-breath) * M}) rotate(${lean * M} 0 0)`);
+    P.guyHead.setAttribute('transform', `rotate(${cur.gHead} 0 -192)`);
+    const stretch = (x, y, r) => `translate(${x} ${y}) scale(1 ${r.toFixed(3)}) translate(${-x} ${-y})`;
+    P.guyArmF.setAttribute('transform', `rotate(${cur.gArm} 16 -172) ${stretch(16, -172, cur.gReach)}`);
+    P.guyArmB.setAttribute('transform', `rotate(-4 -16 -172)`);
+    const gOpen = gTalk ? Math.abs(Math.sin(t * 9)) * 1.4 : 0;
+    P.guyMouth.setAttribute('ry', Math.max(1, gOpen));
+    P.guyMouth.setAttribute('opacity', gOpen > 1 ? 1 : 0);
+    P.guyFrown.setAttribute('opacity', gOpen > 1 || state.smile ? 0 : 1);
+    P.guySmile.setAttribute('opacity', gOpen > 1 || !state.smile ? 0 : 1);
+    P.guyBrows.setAttribute('transform', `translate(0 ${state.cry > 0 ? -1.5 : 0})`);
+    P.guyBlush.setAttribute('opacity', state.cry > 0 ? .55 : .25);
+
+    // pupils drift toward where he's looking
+    const lookT = state.look === 'up' ? -1 : 1;
+    cur.look = lerp(cur.look, lookT, Math.min(1, dt * 3));
+    eyesG.forEach((g, i) => {
+      const cx = +g.dataset.cx + (i ? 2 : 2.5), cy = -219 - cur.look * 2.5 + (state.look === 'up' ? -1 : 1);
+      g.querySelector('.pupil').setAttribute('cx', cx); g.querySelector('.pupil').setAttribute('cy', cy);
+      g.querySelector('.shine').setAttribute('cx', cx + 1); g.querySelector('.shine').setAttribute('cy', cy - 1.5);
+    });
+    blinkG -= dt;
+    eyesG.forEach(g => lid(g, state.asleep ? .08 : blinkG < 0.18 ? 0.1 : state.cry > 0 ? .55 : .7));
+    if (blinkG < 0) blinkG = rand(3, 6);
+
+    // tears roll down his cheek
+    state.cry = Math.max(0, state.cry - dt);
+    tearTimer -= dt;
+    if (state.cry > 0 && tearTimer < 0) {
+      tearTimer = rand(.35, .7);
+      const x = Math.random() < .6 ? 12 : 21;
+      tears.push({ el: svgEl('path', { d: 'M0 -3 Q2.4 1 0 2.4 Q-2.4 1 0 -3Z', fill: '#8ad4ff', stroke: '#1a1020', 'stroke-width': .8 }, state.scene === 'park' ? $('pTears') : P.tears), x, y: -214, age: 0 });
+    }
+    for (let i = tears.length - 1; i >= 0; i--) {
+      const d = tears[i];
+      d.age += dt; d.y += (8 + d.age * 22) * dt;
+      d.el.setAttribute('transform', `translate(${d.x} ${d.y.toFixed(2)})`);
+      d.el.setAttribute('opacity', Math.max(0, 1 - d.age / 1.6).toFixed(2));
+      if (d.age > 1.6) { d.el.remove(); tears.splice(i, 1); }
+    }
+
+    // her memory: fades in on her side, glowing and see-through
+    state.ghost = lerp(state.ghost, state.ghostT, Math.min(1, dt * 1.4));
+    P.lady.setAttribute('opacity', (state.ghost * (.5 + .06 * Math.sin(t * 2))).toFixed(3));
+    const lTalk = state.speaker === 'her' && state.typing;
+    let lHeadT = lTalk ? Math.sin(t * 4) * 4 : Math.sin(t * .7 + 1) * 1.5 + 6;
+    if (state.herLaugh) lHeadT = -10 + Math.sin(t * 18) * 3;
+    cur.lHead = lerp(cur.lHead, lHeadT * M, k);
+    const lBounce = state.herLaugh ? Math.abs(Math.sin(t * 12)) * 3 : 0;
+    P.ladyBody.setAttribute('transform', `translate(0 ${(-lBounce - Math.sin(t * 1.3) * 1.5 - 4) * M})`);
+    P.ladyHead.setAttribute('transform', `rotate(${cur.lHead} 0 -188)`);
+    P.ladyHair.setAttribute('transform', `rotate(${cur.lHead * .5} 0 -222)`);
+    P.ladyArmF.setAttribute('transform', `rotate(${state.herLaugh ? -150 : lTalk ? -30 : 4} 15 -168)`);
+    P.ladyMouth.setAttribute('ry', state.herLaugh ? 1.6 : lTalk ? .2 + Math.abs(Math.sin(t * 12)) * 1.2 : .2);
+
+    // soft sighs and giggles, little z's once he finally sleeps
+    popTimer -= dt;
+    if (state.herLaugh && popTimer < 0) {
+      popTimer = .6;
+      Sound.laugh('her');
+      const r = headOf('her').getBoundingClientRect();
+      pop(['hehe', 'haha', 'hihi'][(Math.random() * 3) | 0], r.left + r.width / 2 + rand(-24, 24), r.top - rand(8, 20), 'sigh');
+    }
+    if (state.asleep && popTimer < 0) {
+      popTimer = 1.6;
+      const r = P.guyHead.getBoundingClientRect();
+      pop('z', r.left + r.width / 2 + rand(-10, 10), r.top - 6, 'sigh');
+    }
+  }
+
+  function setParkHearts(on) {
+    [...pEyesG, ...pEyesL].forEach(e => {
+      e.querySelector('.pupil').setAttribute('visibility', on ? 'hidden' : 'visible');
+      e.querySelector('.heartEye').setAttribute('visibility', on ? 'visible' : 'hidden');
+    });
+  }
+  function animatePark(t, dt) {
+    if (state.scene !== 'park') return;
+    const gTalk = state.speaker === 'him' && state.typing;
+    const lTalk = state.speaker === 'her' && state.typing;
+    const lLaugh = state.herLaugh;
+    const k = Math.min(1, dt * 7);
+    park.wow = Math.max(0, park.wow - dt);
+    const stretch = (x, y, r) => `translate(${x} ${y}) scale(1 ${r.toFixed(3)}) translate(${-x} ${-y})`;
+
+    // they step in close for the hug
+    park.g = lerp(park.g, park.hug ? 766 : 690, Math.min(1, dt * 1.5));
+    park.l = lerp(park.l, park.hug ? 834 : 910, Math.min(1, dt * 1.5));
+    PP.pGuy.setAttribute('transform', `translate(${park.g.toFixed(2)} 800) scale(1.8)`);
+    PP.pLady.setAttribute('transform', `translate(${park.l.toFixed(2)} 800) scale(-1.8 1.8)`);
+
+    // him
+    let gh = gTalk ? Math.sin(t * 4) * 3 : Math.sin(t * .8) * 1.5;
+    if (park.hug) gh = 10; else if (state.speaker === 'her') gh = 4;
+    park.gHead = lerp(park.gHead, gh * M, k);
+    let ga = 4, gr = 1;
+    if (gTalk) { ga = -45 + Math.sin(t * 3) * 12; gr = .8; }
+    if (park.hug) { ga = -82; gr = 1.1; }
+    park.gArm = lerp(park.gArm, ga * M, k);
+    park.gReach = lerp(park.gReach, gr, k);
+    PP.pGuyBody.setAttribute('transform', `translate(0 ${(-Math.sin(t * 1.6) * 1) * M})`);
+    PP.pGuyHead.setAttribute('transform', `rotate(${park.gHead} 0 -192)`);
+    PP.pGuyArmF.setAttribute('transform', `rotate(${park.gArm} 16 -172) ${stretch(16, -172, park.gReach)}`);
+    PP.pGuyArmB.setAttribute('transform', `rotate(${park.hug ? -40 : -4} -16 -172)`);
+    const gOpen = gTalk ? Math.abs(Math.sin(t * 13)) * 2 : 0;
+    PP.pGuyMouth.setAttribute('ry', Math.max(1, gOpen));
+    PP.pGuyMouth.setAttribute('opacity', gOpen > 1 ? 1 : 0);
+    PP.pGuySmile.setAttribute('opacity', gOpen > 1 ? 0 : 1);
+
+    // her
+    let lh = lTalk ? Math.sin(t * 4) * 4 : Math.sin(t * .9 + 1) * 1.5;
+    if (lLaugh) lh = -10 + Math.sin(t * 18) * 3;
+    else if (park.hug) lh = 14;
+    else if (state.speaker === 'him') lh = 6 + Math.max(0, Math.sin(t * 1.1)) * 4;   // slow, quiet nods
+    park.lHead = lerp(park.lHead, lh * M, k);
+    let la = 4, lr = 1;
+    if (lTalk) { la = -45 + Math.sin(t * 3.4) * 12; lr = .8; }
+    if (lLaugh) { la = -160 + Math.sin(t * 18) * 5; lr = .5; }   // giggling behind her hand
+    if (park.wow > 0 && !lTalk) { la = -165; lr = .5; }          // hand to her mouth
+    if (park.hug) { la = -82; lr = 1.1; }
+    park.lArm = lerp(park.lArm, la * M, k);
+    park.lReach = lerp(park.lReach, lr, k);
+    const lBounce = lLaugh ? Math.abs(Math.sin(t * 12)) * 3 : 0;
+    PP.pLadyBody.setAttribute('transform', `translate(0 ${(-lBounce - Math.sin(t * 1.6 + 1.4)) * M})`);
+    PP.pLadyHead.setAttribute('transform', `rotate(${park.lHead} 0 -188)`);
+    PP.pLadyHair.setAttribute('transform', `rotate(${park.lHead * .5} 0 -222)`);
+    PP.pLadyArmF.setAttribute('transform', `rotate(${park.lArm} 15 -168) ${stretch(15, -168, park.lReach)}`);
+    PP.pLadyArmB.setAttribute('transform', `rotate(${park.hug ? -40 : -4} -15 -168)`);
+    const lOpen = lLaugh ? 1.4 : lTalk ? 0.2 + Math.abs(Math.sin(t * 12)) * 1.2 : park.wow > 0 ? 1.2 : 0.2;
+    PP.pLadyMouth.setAttribute('ry', lOpen);
+    PP.pLadyLipLow.setAttribute('transform', `translate(0 ${(lOpen - 0.2) * 0.9})`);
+    PP.pLadyBrows.setAttribute('transform', `translate(0 ${park.wow > 0 ? -3 : lLaugh ? -2 : 0})`);
+
+    park.blinkG -= dt; park.blinkL -= dt;
+    pEyesG.forEach(g => lid(g, park.blinkG < 0.14 ? 0.1 : state.cry > 0 ? .6 : .78));   // heavy, sad eyes
+    pEyesL.forEach(g => lid(g, park.wow > 0 ? 1.3 : park.blinkL < 0.14 ? 0.1 : lLaugh ? 0.35 : 1));
+    if (park.blinkG < 0) park.blinkG = rand(2.5, 5);
+    if (park.blinkL < 0) park.blinkL = rand(2.5, 5);
+
+    // warm glow around them, flickering street lamps, drifting fireflies
+    park.aura = lerp(park.aura, park.hug ? 1 : .25, Math.min(1, dt * 1.2));
+    $('parkAuraC').setAttribute('opacity', (park.aura * (.8 + .2 * Math.sin(t * 2))).toFixed(3));
+    $('glow1').setAttribute('opacity', (.85 + .15 * Math.sin(t * 3.1)).toFixed(2));
+    $('glow2').setAttribute('opacity', (.85 + .15 * Math.sin(t * 2.7 + 1)).toFixed(2));
+    pFlies.forEach(f => {
+      f.x += Math.sin(t * f.s + f.p) * 0.4 * M; f.y += Math.cos(t * f.s * 1.3 + f.p) * 0.3 * M;
+      f.g.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
+      f.g.setAttribute('opacity', Math.max(0, Math.sin(t * 1.5 + f.p)).toFixed(2));
+    });
+  }
+
+  function pop(text, x, y, cls = '') {
+    const el = document.createElement('div');
+    el.className = 'pop ' + cls; el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.setProperty('--rot', rand(-18, 18) + 'deg');
+    el.style.setProperty('--dx', rand(-50, 50) + 'px');
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+  function floatHearts(count = 6) {
+    const a = headOf('him').getBoundingClientRect();
+    const b = (state.scene === 'park' ? headOf('her') : $('herPillow')).getBoundingClientRect();
+    for (let i = 0; i < count; i++) setTimeout(() => {
+      const from = i % 2 ? a : b;
+      pop('♥', from.left + from.width / 2 + rand(-40, 40), from.top + rand(-10, 20), 'heart');
+    }, i * 220);
+  }
+
+  // ---------- dialogue ----------
+  const bubble = $('bubble'), lineEl = $('line'), whoEl = $('who');
+  let idx = -1, typeTimer = null, autoTimer = null, heartTimer = null, full = '', started = false, ended = false;
+  let W = innerWidth;
+  addEventListener('resize', () => { W = innerWidth; });
+
+  function placeBubble() {
+    if (!state.speaker) return;
+    const head = headOf(state.speaker).getBoundingClientRect();
+    const bw = bubble.offsetWidth, hx = head.left + head.width / 2;
+    let left = hx + (state.speaker === 'him' ? -60 : 60);
+    left = Math.max(bw / 2 + 12, Math.min(W - bw / 2 - 12, left));
+    bubble.style.left = left + 'px';
+    bubble.style.top = (head.top - 22) + 'px';
+    bubble.style.setProperty('--tail', Math.max(20, Math.min(bw - 20, hx - (left - bw / 2))) + 'px');
+  }
+  function showLine(i) {
+    clearInterval(typeTimer); clearTimeout(autoTimer);
+    const L = SCRIPT[i];
+    state.speaker = L.who; state.typing = true; state.herLaugh = false;
+    if (L.look) state.look = L.look;
+    state.reach = !!L.reach;
+    state.smile = !!L.smile;
+    // her memory appears only for her lines and lingers a moment into his
+    if (state.scene === 'bed') {
+      state.ghostT = L.memory ? 1 : 0;
+      room.auraT = L.memory ? .8 : 0;
+      room.blueT = L.memory ? .2 : .6;
+      if (L.memory) Sound.setMood('love'); else if (SCRIPT[i - 1]?.memory) Sound.setMood('sad');
+    }
+    if (L.look === 'photo') room.phone = 0;
+    const delay = L.pause || (L.memory ? 900 : 260);
+    if (L.pause) {
+      state.typing = false; room.beat = L.pause / 1000;
+      for (let b = 0; b < L.pause - 400; b += 1100) setTimeout(() => Sound.heartbeat(), b);
+    }
+    if (L.sigh) {
+      const r = P.guyHead.getBoundingClientRect();
+      pop('sigh...', r.left + r.width / 2 + 30, r.top + 10, 'sigh');
+      room.phone = 1; Sound.click();   // checks his phone. nothing.
+    }
+    if (L.memory) Sound.chime();
+    bubble.classList.remove('show', 'him', 'her', 'think', 'memory');
+    setTimeout(() => {
+      if (SCRIPT[idx] !== L) return;
+      state.typing = true;
+      bubble.classList.add(L.who);
+      if (L.think) bubble.classList.add('think');
+      if (L.memory) bubble.classList.add('memory');
+      whoEl.textContent = L.who === 'him' ? (L.think ? 'Him (thinking)' : L.whisper ? 'Him (whispering)' : 'Him') : L.memory ? 'Her (memory)' : 'Her';
+      full = L.text; lineEl.textContent = '';
+      placeBubble(); bubble.classList.add('show'); Sound.popIn();
+      let n = 0;
+      typeTimer = setInterval(() => {
+        lineEl.textContent = full.slice(0, ++n); placeBubble();
+        if (!L.think && n % 2 === 0 && /[a-z]/i.test(full[n - 1])) Sound.blip(L.who);
+        if (n >= full.length) finishLine();
+      }, L.whisper ? 70 : 42);
+    }, delay);
+  }
+  function finishLine() {
+    clearInterval(typeTimer);
+    lineEl.textContent = full; placeBubble();
+    state.typing = false;
+    const L = SCRIPT[idx];
+    if (L.cry) state.cry = 5;
+    if (L.laugh) { state.herLaugh = true; setTimeout(() => { if (SCRIPT[idx] === L) state.herLaugh = false; }, 2000); }
+    if (L.wow) park.wow = 2.5;
+    if (L.hug) { park.hug = true; Sound.swell(); }
+    if (L.hearts && state.scene === 'park') {
+      clearTimeout(heartTimer);
+      setParkHearts(true);
+      floatHearts(10); Sound.chime(true); setTimeout(() => Sound.boing(), 300);
+      heartTimer = setTimeout(() => setParkHearts(false), 3000);
+    } else if (L.hearts) {
+      clearTimeout(heartTimer);
+      setHeartEyes(true); room.auraT = .6;
+      floatHearts(8); Sound.swell(); setTimeout(() => Sound.chime(), 400);
+      heartTimer = setTimeout(() => { setHeartEyes(false); room.auraT = 0; state.cry = 4; }, 3000);
+    }
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(next, Math.max(1500, full.length * 38));
+  }
+  function next() {
+    if (ended || busy) return;
+    if (state.typing) { finishLine(); return; }
+    idx++;
+    if (idx >= SCRIPT.length) return end();
+    if (SCRIPT[idx].scene === 'bed' && state.scene !== 'bed') return toBed();
+    showLine(idx);
+  }
+  // fade from the park to his bedroom, later that night
+  let busy = false;
+  function showScene(name) {
+    state.scene = name;
+    $('scene').style.display = name === 'bed' ? '' : 'none';
+    $('park').style.display = name === 'park' ? 'block' : 'none';
+    $('chapterLabel').textContent = name === 'bed' ? 'Victoria · Later That Night' : 'Victoria · Thinking of Her';
+  }
+  function toBed() {
+    busy = true; clearTimeout(autoTimer);
+    bubble.classList.remove('show'); state.speaker = null;
+    setTimeout(() => { $('fade').classList.add('show'); Sound.whoosh(); }, 1500);
+    setTimeout(() => { showScene('bed'); state.cry = 0; Sound.rainStart(); }, 3500);
+    setTimeout(() => $('fade').classList.remove('show'), 4500);
+    setTimeout(() => { busy = false; showLine(idx); }, 5900);
+  }
+  // he hugs the pillow and falls asleep
+  function end() {
+    ended = true; clearTimeout(autoTimer);
+    bubble.classList.remove('show'); state.speaker = null;
+    state.hug = true; state.reach = false;
+    Object.assign($('herPillow').style, { transition: 'transform 1.6s ease', transformBox: 'fill-box', transformOrigin: 'center' });
+    $('herPillow').style.transform = 'translate(-70px, 18px) rotate(-8deg)';
+    setTimeout(() => floatHearts(3), 1200);
+    setTimeout(() => lightsOut(true), 2600);
+    setTimeout(() => { state.asleep = true; }, 3600);
+    setTimeout(() => $('ending').classList.remove('gone'), 8000);
+  }
+  // the scene plays straight away; browsers only allow sound after a tap, so the first tap turns it on
+  function start() {
+    if (started) return;
+    started = true;
+    setTimeout(next, 700);
+  }
+  let soundOn = false;
+  function enableSound() {
+    if (soundOn) return false;
+    const songWasPlaying = !song.paused;
+    soundOn = true; initSound(); $('hint').style.opacity = 0;
+    return !songWasPlaying;   // if the song already autoplayed, this tap also moves the story on
+  }
+  const muteBtn = $('mute');
+  // no rain in the park; it starts once he's home
+  const initSound = () => { Sound.init({ ambience: 'rain', music: 'none' }); if (state.scene === 'park') Sound.rainStop(); startSong(); };
+  // the real song: skips the beat-only intro, fades in on the first tap, and loops from that same spot
+  const song = $('song');
+  const SONG_START = 24, SONG_VOLUME = .35;
+  song.addEventListener('ended', () => { song.currentTime = SONG_START; song.play(); });
+  let songStarted = false;
+  function startSong() {
+    song.muted = Sound.isMuted();
+    if (songStarted) return;
+    songStarted = true;
+    song.volume = 0; song.currentTime = SONG_START;
+    song.play().then(() => { $('hint').style.opacity = 0; }).catch(() => { songStarted = false; });
+    const fade = setInterval(() => {
+      song.volume = Math.min(SONG_VOLUME, song.volume + .02);
+      if (song.volume >= SONG_VOLUME) clearInterval(fade);
+    }, 150);
+  }
+  const showMute = () => { const m = Sound.isMuted(); song.muted = m; muteBtn.textContent = m ? 'Sound: Off' : 'Sound: On'; muteBtn.setAttribute('aria-pressed', m); };
+  showMute();
+  muteBtn.addEventListener('click', e => { e.stopPropagation(); soundOn = true; $('hint').style.opacity = 0; initSound(); Sound.setMuted(!Sound.isMuted()); showMute(); });
+  addEventListener('keydown', e => { if (e.code === 'KeyM') { initSound(); Sound.setMuted(!Sound.isMuted()); showMute(); } });
+  addEventListener('click', e => { if (e.target.id === 'replay' || enableSound()) return; !ended && next(); });
+  addEventListener('keydown', e => {
+    if (['Space', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); if (!enableSound() && !ended) next(); }
+  });
+  $('replay').addEventListener('click', () => {
+    $('ending').classList.add('gone');
+    setHeartEyes(false); setParkHearts(false); $('herPillow').style.transform = '';
+    idx = -1; ended = false; busy = false;
+    Object.assign(state, { hug: false, asleep: false, smile: false, reach: false, cry: 0, ghostT: 0, look: 'up', herLaugh: false });
+    Object.assign(park, { hug: false, wow: 0 });
+    showScene('park');
+    room.auraT = 0; room.blueT = .6; lightsOut(false); Sound.setMood('sad'); Sound.rainStop();
+    setTimeout(next, 1000);
+  });
+
+  showScene('park');
+  start();
+  startSong();   // try to play right away; if the browser blocks it, the first tap starts it
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    animateRoom(t, dt);
+    animateCharacters(t, dt);
+    animatePark(t, dt);
+    if (bubble.classList.contains('show')) placeBubble();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
